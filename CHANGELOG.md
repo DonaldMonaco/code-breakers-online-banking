@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.1 (Lab 5 web service added)
+
+- `web_service/`: REST web service with two business functions, account inquiry and fund transfer, protected by an API key
+- `api_tester/`: test web application that consumes the web service and shows each HTTP request and JSON response
+- `run_all.py`: starts the website, the web service and the test page with one command
+- The website and the web service share the online_banking database and the `sp_transfer` stored procedure
+- 16 new automated tests (26 in total), including 2 integration tests across the website and the API
+- `docs/`: Lab 5 report and the UAT test plan added
+
 ## v1.0-uat (baseline for User Acceptance Testing)
 
 - Customer sign-in with password and one-time code; lockout after 5 wrong passwords for 15 minutes

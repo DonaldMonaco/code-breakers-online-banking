@@ -2,11 +2,64 @@
 
 CSC 430 final project, Team Code Breakers: Donald Monaco, Justin Fuquen, Zhi Zhang, Ting Xu Zheng, Stephen Mai.
 
-A web application for online self-service banking. Existing customers sign in with a password and a one-time code, view their checking and savings balances, filter their transaction history by date, and transfer money between their own accounts. Bank staff look up transfers by reference number, and every lookup is recorded.
+An online banking system for existing customers of one bank. Customers sign in with a password and a one-time code, view their balances and transaction history, and transfer money between their own accounts. Bank staff look up transfers, and every lookup is recorded. The same banking functions are also offered to other programs through a REST web service.
 
-The app is written in Python with Flask and runs on a MySQL database (`online_banking`). All money rules are enforced in the database itself, and every transfer runs as one database transaction.
+**Current version:** `v1.1` (adds the Lab 5 web service). **UAT baseline:** `v1.0-uat`.
 
-**Release:** `v1.0-uat`, the baseline for User Acceptance Testing.
+## How the course labs fit together
+
+| Lab | What it produced | Where it is in this repo |
+|---|---|---|
+| Lab 3 | Requirements (F1–F10, N1–N5) and GUI design | Implemented by the customer & staff website (`app.py`, `bank/`) |
+| Lab 4 | Database design and MySQL implementation | `database/online_banking_db.sql`, `docs/Lab4_Database_Design_Report.docx` |
+| Lab 5 | Web service (REST API) and a test web application | `web_service/`, `api_tester/`, `docs/Lab5_Banking_Web_Service.docx` |
+| Final | Baseline code, UAT test plan, presentation | This repo, `docs/UAT_Test_Plan.docx`, `docs/Presentation.pptx` |
+
+```
+   Customers & staff                   Other programs
+   (web browser)                       (API test page, mobile app, partner bank…)
+         │                                     │  HTTP + JSON + X-API-Key
+         ▼                                     ▼
+ ┌──────────────────────┐            ┌──────────────────────────┐
+ │ Customer & staff     │            │ Banking web service      │
+ │ website  :5050       │            │ (REST API)  :5001        │
+ │ app.py, bank/        │            │ web_service/service.py   │
+ └──────────┬───────────┘            └────────────┬─────────────┘
+            │        same tables, same sp_transfer rules       │
+            └──────────────────────┬───────────────────────────┘
+                                   ▼
+                       MySQL  online_banking  (Lab 4)
+```
+
+Both front doors use the same database and the same `sp_transfer` stored procedure, so a transfer made through the API appears immediately in the website’s history and receipts, and the other way around. The integration tests check this.
+
+## Quick start (all three programs at once)
+
+1. Load the database (resets it to the sample data):
+   ```
+   mysql -h 127.0.0.1 -u root -p < database/online_banking_db.sql
+   ```
+   On a Mac with the MySQL installer, use `/usr/local/mysql/bin/mysql`.
+2. Install the Python packages once:
+   ```
+   python3 -m venv .venv
+   source .venv/bin/activate
+   pip install -r requirements.txt
+   ```
+3. Start everything:
+   ```
+   source .venv/bin/activate
+   python3 run_all.py
+   ```
+   Type your MySQL password once. Then open:
+
+   | Program | URL |
+   |---|---|
+   | Customer & staff website | http://127.0.0.1:5050 (staff: http://127.0.0.1:5050/staff) |
+   | Banking web service (API) | http://127.0.0.1:5001/api/health |
+   | Web service test page | http://127.0.0.1:5002 |
+
+   Press Ctrl+C to stop all three. To run one program on its own: `python3 app.py`, `cd web_service && python3 service.py`, or `cd api_tester && python3 tester.py`.
 
 ## Features and requirements
 
@@ -24,8 +77,9 @@ The app is written in Python with Flask and runs on a MySQL database (`online_ba
 
 ```
 code-breakers-online-banking/
-├── app.py                     Starts the web app
-├── bank/                      The application, one module per area
+├── run_all.py                 Starts the website, the web service and the API test page together
+├── app.py                     Starts the customer & staff website
+├── bank/                      The website, one module per area
 │   ├── __init__.py            Builds the app and connects the modules
 │   ├── config.py              Settings (database connection, time limits)
 │   ├── db.py                  Database connection and query helpers
@@ -36,11 +90,19 @@ code-breakers-online-banking/
 │   ├── staff.py               Staff sign-in, transfer lookup, access log
 │   ├── templates/             HTML pages (one per screen)
 │   └── static/style.css       Styling
+├── web_service/
+│   └── service.py             Lab 5 REST API: account inquiry and fund transfer
+├── api_tester/
+│   ├── tester.py              Lab 5 test web application that consumes the API
+│   ├── templates/index.html
+│   └── static/style.css
 ├── database/
-│   └── online_banking_db.sql  Creates the database, tables, stored procedure and sample data
+│   └── online_banking_db.sql  Tables, sp_transfer stored procedure, sample data
 ├── tests/
-│   └── test_banking.py        Automated tests
-└── docs/                      Lab 4 report, E-R diagram, presentation
+│   ├── test_banking.py        Website tests
+│   ├── test_service.py        Web service tests
+│   └── test_integration.py    Website and API share data and rules
+└── docs/                      Lab 4 and Lab 5 reports, E-R diagram, UAT test plan, presentation
 ```
 
 ## Module descriptions
@@ -56,6 +118,9 @@ code-breakers-online-banking/
 | `bank/auth.py` | Customer sign-in. Checks the password hash, counts failed attempts, locks the account after 5, creates the one-time code (shown on screen in demo mode instead of sent by text) | `login()`, `verify()`, `logout()` |
 | `bank/customer.py` | Customer pages. Validates transfer amounts and accounts, keeps the pending transfer and its request ID in the session, and calls the `sp_transfer` stored procedure on confirm | `accounts()`, `history()`, `transfer()`, `review()`, `confirm()`, `receipt()` |
 | `bank/staff.py` | Staff pages. Requires a reason for every lookup and saves it in `transfer_review` before showing the transfer | `staff_login()`, `staff_search()`, `staff_transfer()` |
+| `web_service/service.py` | Lab 5 REST web service. Checks the API key, validates input, returns JSON, and calls the same `sp_transfer` procedure as the website | `customer_accounts()`, `account_transactions()`, `create_transfer()`, `get_transfer()` |
+| `api_tester/tester.py` | Lab 5 test web application. Has no database access; every button calls the web service and shows the result and the raw HTTP exchange | `call_service()`, `index()` |
+| `run_all.py` | Asks for the MySQL password once and starts the three programs; Ctrl+C stops all of them | `main()` |
 | `database/online_banking_db.sql` | Six tables with keys and CHECK constraints, indexes, the `sp_transfer` stored procedure, and sample data | `sp_transfer` |
 
 ### How a transfer works
@@ -70,30 +135,22 @@ code-breakers-online-banking/
 
 Six tables: `customer`, `account`, `transfer`, `account_transaction`, `staff`, `transfer_review`. The E-R diagram and data dictionary are in `docs/`.
 
-## Setup
+## Web service API (Lab 5)
 
-You need Python 3.10 or newer and MySQL 8.0.16 or newer, running on `127.0.0.1:3306`.
+All responses are JSON. Every endpoint except `/api/health` needs the header `X-API-Key: codebreakers-demo-key` (change it with the `API_KEY` environment variable). Full documentation with examples: `docs/Lab5_Banking_Web_Service.docx`.
 
-1. Load the database. This also resets it to the sample data:
-   ```
-   mysql -h 127.0.0.1 -u root -p < database/online_banking_db.sql
-   ```
-   On a Mac with the MySQL installer, use `/usr/local/mysql/bin/mysql` instead of `mysql`.
-2. Install the Python packages (once):
-   ```
-   python3 -m venv .venv
-   source .venv/bin/activate
-   pip install -r requirements.txt
-   ```
-3. Start the app:
-   ```
-   source .venv/bin/activate
-   python3 app.py
-   ```
-   Type your MySQL password when asked, or set it first with `export DB_PASSWORD='your-password'`.
-4. Open **http://127.0.0.1:5050**. Press Ctrl+C to stop.
+| Method | URL | Purpose |
+|---|---|---|
+| GET | `/api/health` | Service status and database connection |
+| GET | `/api/customers/{username}/accounts` | A customer’s accounts and balances |
+| GET | `/api/accounts/{account_number}/transactions?start=YYYY-MM-DD&end=YYYY-MM-DD` | Transaction history, newest first |
+| POST | `/api/transfers` | Make a transfer. Body: `customer`, `source_account`, `destination_account`, `amount`, optional `request_id` |
+| GET | `/api/transfers/{reference_number}` | Look up a transfer |
 
-Other settings (optional environment variables): `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_NAME`, `SECRET_KEY`.
+Example:
+```
+curl -H "X-API-Key: codebreakers-demo-key" http://127.0.0.1:5001/api/customers/mlopez/accounts
+```
 
 ## Test accounts
 
@@ -112,4 +169,4 @@ With the database loaded:
 export DB_PASSWORD='your-password'
 python3 -m pytest -v
 ```
-The 10 tests cover sign-in, wrong codes, lockout, account privacy, every transfer rule, a full transfer (balances, postings, total unchanged), double-submit protection, the staff audit log, and form protection. Tests that need the database are skipped if it can't be reached.
+26 automated tests: 10 for the website (sign-in, lockout, account privacy, transfer rules, double-submit protection, staff audit log, form protection), 14 for the web service (API key, every endpoint, error codes, transfer rules, duplicate requests), and 2 integration tests showing that a transfer made through either the website or the API is seen by the other. Tests that need the database are skipped if it can’t be reached.

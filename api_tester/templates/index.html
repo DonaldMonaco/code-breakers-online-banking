@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Banking Web Service Tester · Code Breakers</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand"><span class="logo">CB</span> Banking Web Service Tester</div>
+  <div class="svc">Web service: <code>{{ service_url }}/api</code>
+    <form method="post" class="inline"><input type="hidden" name="action" value="health"><button class="link">Check status</button></form>
+  </div>
+</div></header>
+
+<main class="wrap layout">
+  <section class="forms">
+    <p class="intro">This page has no database access. Each button sends an HTTP request to the banking web service and shows the response.</p>
+
+    <form method="post" class="card">
+      <h2><span class="num">1</span> Account balances</h2>
+      <p class="fn">Business function 1 · <code>GET /api/customers/{username}/accounts</code></p>
+      <label>Customer username <input name="username" value="{{ form.username or 'mlopez' }}" required></label>
+      <button name="action" value="accounts" class="primary">Get balances</button>
+    </form>
+
+    <form method="post" class="card">
+      <h2><span class="num">1</span> Transaction history</h2>
+      <p class="fn">Business function 1 · <code>GET /api/accounts/{number}/transactions</code></p>
+      <label>Account number <input name="account" value="{{ form.account or '4000001024' }}" required></label>
+      <div class="row">
+        <label>From <input type="date" name="start" value="{{ form.start or '2026-10-01' }}"></label>
+        <label>To <input type="date" name="end" value="{{ form.end }}"></label>
+      </div>
+      <button name="action" value="history" class="primary">Get history</button>
+    </form>
+
+    <form method="post" class="card">
+      <h2><span class="num">2</span> Transfer money</h2>
+      <p class="fn">Business function 2 · <code>POST /api/transfers</code></p>
+      <label>Customer username <input name="customer" value="{{ form.customer or 'mlopez' }}" required></label>
+      <div class="row">
+        <label>From account <input name="source" value="{{ form.source or '4000001024' }}" required></label>
+        <label>To account <input name="dest" value="{{ form.dest or '4000002048' }}" required></label>
+      </div>
+      <label>Amount (USD) <input name="amount" value="{{ form.amount or '150.00' }}" required></label>
+      <input type="hidden" name="request_id" value="{{ new_request_id }}">
+      <button name="action" value="transfer" class="primary">Send transfer</button>
+    </form>
+
+    <form method="post" class="card">
+      <h2><span class="num">2</span> Look up a transfer</h2>
+      <p class="fn">Business function 2 · <code>GET /api/transfers/{reference}</code></p>
+      <label>Reference number <input name="reference" value="{{ form.reference or 'TRF000001' }}" required></label>
+      <button name="action" value="lookup" class="primary">Look up</button>
+    </form>
+
+    <form method="post" class="card subtle">
+      <h2>Security test</h2>
+      <p class="fn">Calls the service with a wrong API key; it must be refused.</p>
+      <button name="action" value="badkey">Call with wrong API key</button>
+    </form>
+  </section>
+
+  <section class="result">
+    {% if not call %}
+      <div class="card empty">
+        <h2>Response</h2>
+        <p>Choose a function on the left. The result appears here, together with the exact HTTP request that was sent and the JSON the web service returned.</p>
+      </div>
+    {% else %}
+      {% set d = call.data %}
+      <div class="card">
+        <div class="status-line">
+          <h2>Response</h2>
+          {% if call.status %}<span class="pill {{ 'ok' if call.ok else 'bad' }}">HTTP {{ call.status }}</span>{% else %}<span class="pill bad">No response</span>{% endif %}
+        </div>
+
+        {% if d.error %}
+          <div class="alert"><strong>{{ d.error.code }}</strong> · {{ d.error.message }}</div>
+
+        {% elif action == 'health' %}
+          <dl class="kv"><dt>Service</dt><dd>{{ d.service }}</dd><dt>Version</dt><dd>{{ d.version }}</dd>
+            <dt>Database</dt><dd class="{{ 'good' if d.database == 'connected' else 'bad' }}">{{ d.database }}</dd></dl>
+
+        {% elif action == 'accounts' %}
+          <p class="who">{{ d.customer.name }} <span class="muted">({{ d.customer.username }})</span></p>
+          <table><thead><tr><th>Account</th><th>Type</th><th>Status</th><th class="num">Balance</th></tr></thead><tbody>
+          {% for a in d.accounts %}<tr><td>{{ a.masked_number }}</td><td>{{ a.type|title }}</td><td>{{ a.status }}</td><td class="num">${{ "{:,.2f}".format(a.available_balance|float) }}</td></tr>{% endfor %}
+          <tr class="total"><td colspan="3">Total</td><td class="num">${{ "{:,.2f}".format(d.total_balance|float) }}</td></tr>
+          </tbody></table>
+
+        {% elif action == 'history' %}
+          <p class="who">{{ d.account.type|title }} {{ d.account.masked_number }} <span class="muted">· {{ d.start }} to {{ d.end }} · {{ d.count }} transaction(s)</span></p>
+          <table><thead><tr><th>Date</th><th>Description</th><th class="num">Amount</th><th class="num">Balance</th></tr></thead><tbody>
+          {% for t in d.transactions %}<tr><td>{{ t.posted_at.replace('T', ' ') }}</td><td>{{ t.description }}</td>
+            <td class="num {{ 'bad' if t.type == 'DEBIT' else 'good' }}">{{ '−' if t.type == 'DEBIT' else '+' }}${{ "{:,.2f}".format(t.amount|float) }}</td>
+            <td class="num">${{ "{:,.2f}".format(t.balance_after|float) }}</td></tr>
+          {% else %}<tr><td colspan="4" class="muted">No transactions in this date range.</td></tr>{% endfor %}
+          </tbody></table>
+
+        {% elif action in ('transfer', 'lookup') %}
+          {% set t = d.transfer %}
+          {% if action == 'transfer' %}
+            <p class="who">{% if t.duplicate_request %}Duplicate request: original transfer returned, no money moved again{% else %}Transfer completed{% endif %}</p>
+          {% endif %}
+          <dl class="kv">
+            <dt>Reference</dt><dd><code>{{ t.reference_number }}</code></dd>
+            <dt>Status</dt><dd>{{ t.status }}</dd>
+            <dt>Amount</dt><dd class="big">${{ "{:,.2f}".format(t.amount|float) }}</dd>
+            <dt>From → To</dt><dd>{{ t.source_account }} → {{ t.destination_account }}</dd>
+            <dt>Completed</dt><dd>{{ (t.completed_at or '—').replace('T', ' ') }}</dd>
+            {% for acct, bal in t.balances_now.items() %}<dt>{{ acct }} balance now</dt><dd>${{ "{:,.2f}".format(bal|float) }}</dd>{% endfor %}
+          </dl>
+          {% if action == 'transfer' %}
+            <form method="post" class="again">
+              {% for k in ('customer', 'source', 'dest', 'amount') %}<input type="hidden" name="{{ k }}" value="{{ form[k] }}">{% endfor %}
+              <input type="hidden" name="request_id" value="{{ t.request_id }}">
+              <button name="action" value="transfer">Send the same request again (double-click test)</button>
+            </form>
+          {% endif %}
+        {% endif %}
+      </div>
+
+      <div class="card api">
+        <h2>HTTP exchange</h2>
+        <p class="req"><span class="method">{{ call.method }}</span> <code>{{ call.url }}</code></p>
+        <p class="muted small">Header <code>X-API-Key</code> sent{% if action == 'badkey' %} (wrong key on purpose){% endif %} · {{ call.ms }} ms</p>
+        {% if call.request_body %}<h3>Request body</h3><pre>{{ call.request_body }}</pre>{% endif %}
+        <h3>Response body{% if call.status %} (HTTP {{ call.status }}){% endif %}</h3>
+        <pre>{{ call.raw }}</pre>
+      </div>
+    {% endif %}
+  </section>
+</main>
+<footer class="wrap foot">CSC 430 Lab 5 · Team Code Breakers · Test client for the Banking Web Service</footer>
+</body>
+</html>
