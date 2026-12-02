@@ -55,6 +55,11 @@ def test_health(client):
     assert r.status_code == 200 and r.get_json()["database"] == "connected"
 
 
+def test_index_lists_endpoints(client):
+    r = client.get("/api")
+    assert r.status_code == 200 and len(r.get_json()["endpoints"]) == 5
+
+
 def test_api_key_required(client):
     assert client.get("/api/customers/mlopez/accounts").status_code == 401
     r = client.get("/api/customers/mlopez/accounts", headers={"X-API-Key": "wrong"})

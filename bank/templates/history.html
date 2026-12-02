@@ -9,7 +9,13 @@
   <label>From <input type="date" name="start" value="{{ start }}"></label>
   <label>To <input type="date" name="end" value="{{ end }}"></label>
   <button type="submit">Show</button>
+  <a class="button" href="{{ url_for('customer.statement', account_no=acct.account_no, start=start, end=end) }}">Download statement (CSV)</a>
 </form>
+<div class="grid three">
+  <div class="card"><div class="stat-label">Money in</div><div class="stat good">+{{ money_in|money }}</div></div>
+  <div class="card"><div class="stat-label">Money out</div><div class="stat bad">−{{ money_out|money }}</div></div>
+  <div class="card"><div class="stat-label">Transactions</div><div class="stat">{{ rows|length }}</div></div>
+</div>
 <div class="card table-card">
 <table>
   <thead><tr><th>Date</th><th>Description</th><th class="num">Amount</th><th class="num">Balance</th></tr></thead>

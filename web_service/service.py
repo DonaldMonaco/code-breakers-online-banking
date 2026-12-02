@@ -128,6 +128,25 @@ def require_api_key(view):
 # ---------------------------------------------------------------------------
 # Service status
 # ---------------------------------------------------------------------------
+@app.get("/api")
+@app.get("/api/")
+def index():
+    """List the available endpoints (no API key needed), so opening /api in a browser is useful."""
+    return jsonify(
+        service="Code Breakers Banking API", version=API_VERSION,
+        authentication="Send the header X-API-Key with every request except /api and /api/health.",
+        endpoints=[
+            {"method": "GET", "url": "/api/health", "purpose": "Service status and database connection"},
+            {"method": "GET", "url": "/api/customers/{username}/accounts", "purpose": "A customer's accounts and balances"},
+            {"method": "GET", "url": "/api/accounts/{account_number}/transactions?start=YYYY-MM-DD&end=YYYY-MM-DD",
+             "purpose": "Transaction history, newest first"},
+            {"method": "POST", "url": "/api/transfers",
+             "purpose": "Make a transfer (JSON: customer, source_account, destination_account, amount, request_id)"},
+            {"method": "GET", "url": "/api/transfers/{reference_number}", "purpose": "Look up a transfer"},
+        ],
+    )
+
+
 @app.get("/api/health")
 def health():
     """Is the service up, and can it reach the database?"""

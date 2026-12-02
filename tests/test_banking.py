@@ -168,13 +168,13 @@ def test_transfer_moves_money_once(client):
 def test_staff_lookup_is_logged_and_staff_cannot_transfer(client):
     token = csrf(client)
     r = client.post("/staff", data={"csrf": token, "username": "arivera", "password": "Staff2026!"})
-    assert r.headers["Location"].endswith("/staff/search")
+    assert r.headers["Location"].endswith("/staff/dashboard")
     count = sql("SELECT COUNT(*) AS n FROM transfer_review", one=True)["n"]
     r = client.post("/staff/search", data={"csrf": token, "reference_no": "TRF000001", "reason": "automated test"},
                     follow_redirects=True)
     assert b"Transfer TRF000001" in r.data and b"automated test" in r.data
     assert sql("SELECT COUNT(*) AS n FROM transfer_review", one=True)["n"] == count + 1
-    assert client.get("/transfer").headers["Location"].endswith("/staff/search")
+    assert client.get("/transfer").headers["Location"].endswith("/staff/dashboard")
 
 
 @needs_db

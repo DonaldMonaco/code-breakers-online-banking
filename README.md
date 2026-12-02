@@ -4,7 +4,7 @@ CSC 430 final project, Team Code Breakers: Donald Monaco, Justin Fuquen, Zhi Zha
 
 An online banking system for existing customers of one bank. Customers sign in with a password and a one-time code, view their balances and transaction history, and transfer money between their own accounts. Bank staff look up transfers, and every lookup is recorded. The same banking functions are also offered to other programs through a REST web service.
 
-**Current version:** `v1.1` (adds the Lab 5 web service). **UAT baseline:** `v1.0-uat`.
+**Current version:** `v1.2` (new customer and staff features, dark mode, phone layout). **UAT baseline:** `v1.0-uat`.
 
 ## How the course labs fit together
 
@@ -72,6 +72,9 @@ Both front doors use the same database and the same `sp_transfer` stored procedu
 | F7 | A double click or retry never moves money twice | `sp_transfer` (unique `request_id`) |
 | N4 | Signed out after 5 minutes without activity | `bank/security.py` |
 | F10, N5 | Staff look up a transfer by reference number; each lookup is logged with a reason; staff cannot move money | `bank/staff.py` |
+| v1.2 | Customers: “My transfers” list with receipts, statement download (CSV), money-in/out totals, change password | `bank/customer.py`, `bank/auth.py` |
+| v1.2 | Staff: dashboard (today’s transfers, locked-out customers, my recent lookups), search transfers by customer and date; supervisors can unlock customers | `bank/staff.py` |
+| v1.2 | Light and dark mode (follows the device, with a toggle), phone layout with a menu button | `bank/templates/base.html`, `bank/static/style.css` |
 
 ## Project structure
 
@@ -158,7 +161,8 @@ curl -H "X-API-Key: codebreakers-demo-key" http://127.0.0.1:5001/api/customers/m
 |---|---|---|---|
 | Customer | `mlopez` | `Maria2026!` | Checking ••••1024 and Savings ••••2048 |
 | Customer | `jchen` | `James2026!` | Checking ••••3072 |
-| Staff | `arivera` | `Staff2026!` | Sign in at `/staff` |
+| Staff (support) | `arivera` | `Staff2026!` | Sign in at `/staff` |
+| Staff (supervisor) | `mkhan` | `Super2026!` | Can also unlock locked-out customers |
 
 These are demo accounts in the sample data only. Passwords are stored as PBKDF2 hashes, never as plain text. In demo mode the one-time code appears on screen in a yellow box.
 
@@ -169,4 +173,4 @@ With the database loaded:
 export DB_PASSWORD='your-password'
 python3 -m pytest -v
 ```
-26 automated tests: 10 for the website (sign-in, lockout, account privacy, transfer rules, double-submit protection, staff audit log, form protection), 14 for the web service (API key, every endpoint, error codes, transfer rules, duplicate requests), and 2 integration tests showing that a transfer made through either the website or the API is seen by the other. Tests that need the database are skipped if it can’t be reached.
+33 automated tests: 17 for the website (including the v1.2 features) (sign-in, lockout, account privacy, transfer rules, double-submit protection, staff audit log, form protection, statements, password change, staff search and unlock), 14 for the web service (API key, every endpoint, error codes, transfer rules, duplicate requests), and 2 integration tests showing that a transfer made through either the website or the API is seen by the other. Tests that need the database are skipped if it can’t be reached.

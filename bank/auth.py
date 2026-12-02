@@ -3,10 +3,11 @@ import secrets
 import time
 
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from .config import LOCK_MINUTES, MAX_FAILED, OTP_LIFETIME
 from .db import execute, query
+from .security import customer_required
 
 bp = Blueprint("auth", __name__)
 
@@ -81,3 +82,40 @@ def logout():
     flash("You have signed out.", "info")
     return redirect(url_for("staff.staff_login" if was_staff else "auth.login"))
 
+
+
+# ---------------------------------------------------------------------------
+# Change password (customer must be signed in)
+# ---------------------------------------------------------------------------
+def password_problem(new, confirm, current):
+    """Return what is wrong with a new password, or None if it is acceptable."""
+    if len(new) < 8:
+        return "Use at least 8 characters."
+    if not any(ch.isalpha() for ch in new) or not any(ch.isdigit() for ch in new):
+        return "Use at least one letter and one number."
+    if new != confirm:
+        return "The two new passwords don't match."
+    if new == current:
+        return "Choose a password different from your current one."
+    return None
+
+
+@bp.route("/settings/password", methods=["GET", "POST"])
+@customer_required
+def change_password():
+    if request.method == "POST":
+        current = request.form.get("current", "")
+        new = request.form.get("new", "")
+        c = query("SELECT password_hash FROM customer WHERE customer_id = %s", (session["customer_id"],), one=True)
+        if not c or not check_password_hash(c["password_hash"], current):
+            flash("Your current password is incorrect.", "error")
+        else:
+            problem = password_problem(new, request.form.get("confirm", ""), current)
+            if problem:
+                flash(problem, "error")
+            else:
+                execute("UPDATE customer SET password_hash = %s WHERE customer_id = %s",
+                        (generate_password_hash(new, method="pbkdf2:sha256:600000"), session["customer_id"]))
+                flash("Your password was changed. Use the new one next time you sign in.", "info")
+                return redirect(url_for("customer.accounts"))
+    return render_template("change_password.html")

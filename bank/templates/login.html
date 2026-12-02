@@ -1,14 +1,25 @@
 {% extends "base.html" %}{% block title %}Sign in{% endblock %}
 {% block content %}
-<section class="card narrow">
-  <h1>Sign in to online banking</h1>
-  <form method="post" class="once">
-    <input type="hidden" name="csrf" value="{{ csrf_token }}">
-    <label>Username <input name="username" autocomplete="username" required autofocus></label>
-    <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
-    <button type="submit" class="primary">Continue</button>
-  </form>
-  <p class="muted small">After your password we text a one-time code to your phone. Five wrong passwords lock sign-in for 15 minutes.</p>
-  <p class="muted small">Bank employee? <a href="{{ url_for('staff.staff_login') }}">Staff sign-in</a></p>
-</section>
+<div class="hero">
+  <div>
+    <h1>Your accounts, any time.</h1>
+    <p class="lead">Check balances, look back through your history and move money between your accounts in a few clicks.</p>
+    <ul class="features">
+      <li><span class="ic">$</span><div><strong>Balances and history</strong><span class="t">Every posting, filtered by date, downloadable as a statement.</span></div></li>
+      <li><span class="ic">⇄</span><div><strong>Instant transfers</strong><span class="t">Review before you confirm. A double click never sends money twice.</span></div></li>
+      <li><span class="ic">🔒</span><div><strong>Protected sign-in</strong><span class="t">A one-time code after your password, and automatic sign-out when you step away.</span></div></li>
+    </ul>
+  </div>
+  <section class="card">
+    <h2>Sign in to online banking</h2>
+    <form method="post" class="once">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <label>Username <input name="username" autocomplete="username" required autofocus></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit" class="primary">Continue</button>
+    </form>
+    <p class="muted small">After your password we text a one-time code to your phone. Five wrong passwords lock sign-in for 15 minutes.</p>
+    <p class="muted small">Bank employee? <a href="{{ url_for('staff.staff_login') }}">Staff sign-in</a></p>
+  </section>
+</div>
 {% endblock %}

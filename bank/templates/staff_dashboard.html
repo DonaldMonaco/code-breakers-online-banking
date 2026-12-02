@@ -1,0 +1,55 @@
+{% extends "base.html" %}{% block title %}Staff dashboard{% endblock %}
+{% block content %}
+<div class="heading-row">
+  <h1>Dashboard</h1>
+  <a class="button primary" href="{{ url_for('staff.staff_search') }}">Look up a transfer</a>
+</div>
+<div class="grid three">
+  <div class="card"><div class="stat-label">Transfers today</div><div class="stat">{{ today.n }}</div></div>
+  <div class="card"><div class="stat-label">Moved today</div><div class="stat">{{ today.total|money }}</div></div>
+  <div class="card"><div class="stat-label">Customers locked out</div><div class="stat {{ 'bad' if locked }}">{{ locked|length }}</div></div>
+</div>
+
+<div class="two-col">
+  <section class="card table-card">
+    <h2>Recent transfers</h2>
+    <table>
+      <thead><tr><th>Reference</th><th>Customer</th><th class="num">Amount</th></tr></thead>
+      <tbody>
+      {% for t in recent %}
+        <tr><td><a href="{{ url_for('staff.staff_search', ref=t.reference_no) }}"><code>{{ t.reference_no }}</code></a>
+              <div class="muted small">{{ t.created_at.strftime('%b %d, %I:%M %p') }}</div></td>
+            <td>{{ t.customer }}</td><td class="num">{{ t.amount|money }}</td></tr>
+      {% else %}<tr><td colspan="3" class="muted">No transfers yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    <p class="muted small">Opening a transfer asks for a reason, and the lookup is logged.</p>
+  </section>
+
+  <div>
+    <section class="card table-card">
+      <h2>Locked-out customers</h2>
+      <table><tbody>
+      {% for c in locked %}
+        <tr><td><strong>{{ c.name }}</strong><div class="muted small">{{ c.username }} · unlocks in {{ c.mins_left|int }} min</div></td>
+            <td class="num">{% if session.staff_role == 'SUPERVISOR' %}
+              <form method="post" action="{{ url_for('staff.unlock', customer_id=c.customer_id) }}" class="inline">
+                <input type="hidden" name="csrf" value="{{ csrf_token }}">
+                <button class="small-btn">Unlock</button>
+              </form>{% else %}<span class="muted small">Supervisor can unlock</span>{% endif %}</td></tr>
+      {% else %}<tr><td class="muted">No one is locked out.</td></tr>{% endfor %}
+      </tbody></table>
+    </section>
+    <section class="card table-card">
+      <h2>My recent lookups</h2>
+      <table><tbody>
+      {% for r in mine %}
+        <tr><td><code>{{ r.reference_no }}</code><div class="muted small">{{ r.reason }}</div></td>
+            <td class="num muted small">{{ r.reviewed_at.strftime('%b %d, %I:%M %p') }}</td></tr>
+      {% else %}<tr><td class="muted">You haven't looked up any transfers yet.</td></tr>{% endfor %}
+      </tbody></table>
+    </section>
+  </div>
+</div>
+<p class="muted small">Signed in as {{ session.staff_role|title }} · {{ customers }} customers in the system</p>
+{% endblock %}

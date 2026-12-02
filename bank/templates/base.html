@@ -4,21 +4,38 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Online Banking{% endblock %} · Code Breakers Bank</title>
+  <script>
+    // Apply the saved theme before the page draws, so there is no flash of the wrong colors
+    try { var t = localStorage.getItem('cb-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+{% set home = url_for('customer.accounts') if role == 'customer' else (url_for('staff.dashboard') if role == 'staff' else url_for('auth.login')) %}
 <header class="topbar">
   <div class="wrap bar">
-    <a class="brand" href="{{ url_for('customer.accounts') if role == 'customer' else (url_for('staff.staff_search') if role == 'staff' else url_for('auth.login')) }}">
+    <a class="brand" href="{{ home }}">
       <span class="logo">CB</span> Code Breakers Bank{% if role == 'staff' %} <span class="tag">Staff</span>{% endif %}
     </a>
+    <div class="bar-right">
+      <button type="button" class="icon-btn" id="theme-toggle" aria-label="Switch between light and dark mode" title="Light / dark mode">
+        <span class="sun">☀︎</span><span class="moon">☾</span>
+      </button>
+      {% if role %}
+      <button type="button" class="icon-btn menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="main-nav">☰</button>
+      {% endif %}
+    </div>
     {% if role %}
-    <nav>
+    <nav id="main-nav">
+      {% set ep = request.endpoint %}
       {% if role == 'customer' %}
-        <a href="{{ url_for('customer.accounts') }}">Accounts</a>
-        <a href="{{ url_for('customer.transfer') }}">Transfer</a>
+        <a href="{{ url_for('customer.accounts') }}" class="{{ 'on' if ep in ('customer.accounts', 'customer.history') }}">Accounts</a>
+        <a href="{{ url_for('customer.transfer') }}" class="{{ 'on' if ep in ('customer.transfer', 'customer.review') }}">Transfer</a>
+        <a href="{{ url_for('customer.my_transfers') }}" class="{{ 'on' if ep in ('customer.my_transfers', 'customer.receipt') }}">My transfers</a>
+        <a href="{{ url_for('auth.change_password') }}" class="{{ 'on' if ep == 'auth.change_password' }}">Password</a>
       {% else %}
-        <a href="{{ url_for('staff.staff_search') }}">Transfer lookup</a>
+        <a href="{{ url_for('staff.dashboard') }}" class="{{ 'on' if ep == 'staff.dashboard' }}">Dashboard</a>
+        <a href="{{ url_for('staff.staff_search') }}" class="{{ 'on' if ep in ('staff.staff_search', 'staff.staff_transfer') }}">Transfer lookup</a>
       {% endif %}
       <span class="who">Hi, {{ who }}</span>
       <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
@@ -41,6 +58,19 @@
   document.querySelectorAll('form.once').forEach(f => f.addEventListener('submit', () => {
     f.querySelectorAll('button[type=submit]').forEach(b => { b.disabled = true; b.textContent = 'Please wait…'; });
   }));
+  // Light / dark mode toggle (remembered in this browser)
+  document.getElementById('theme-toggle').addEventListener('click', () => {
+    const root = document.documentElement;
+    const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    root.dataset.theme = dark ? 'light' : 'dark';
+    try { localStorage.setItem('cb-theme', root.dataset.theme); } catch (e) {}
+  });
+  // Phone menu
+  const menu = document.querySelector('.menu-btn');
+  if (menu) menu.addEventListener('click', () => {
+    const open = document.body.classList.toggle('nav-open');
+    menu.setAttribute('aria-expanded', open);
+  });
 </script>
 </body>
 </html>

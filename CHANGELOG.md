@@ -1,5 +1,28 @@
 # Changelog
 
+## v1.2 (website improvements)
+
+**Customers**
+- “My transfers” page listing every transfer with a link to its receipt
+- Download a statement for any date range as a CSV file (opens in Excel or Numbers)
+- Money-in and money-out totals on the history page
+- Change password (current password required; at least 8 characters with a letter and a number)
+
+**Staff**
+- New dashboard after sign-in: today’s transfers and total, recent transfers, locked-out customers, my recent lookups
+- Search transfers by customer (username or name) and date range; opening one still requires a logged reason
+- Supervisors (new sample user `mkhan`) can unlock customers locked out after 5 wrong passwords
+
+**Look and feel**
+- Dark mode that follows the device setting, with a toggle in the top bar that is remembered
+- Phone layout with a menu button; redesigned sign-in page; current page highlighted in the menu
+
+No database tables changed. The sample data adds one supervisor staff user.
+
+## v1.1.1
+
+- Opening `/api` in a browser now lists the endpoints instead of a "No such endpoint" error
+
 ## v1.1 (Lab 5 web service added)
 
 - `web_service/`: REST web service with two business functions, account inquiry and fund transfer, protected by an API key

@@ -1,11 +1,13 @@
 """F2-F7: accounts, transaction history, and transfers (form -> review -> confirm -> receipt)."""
+import csv
+import io
 import uuid
 import warnings
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
 import mysql.connector
-from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, Response, abort, flash, redirect, render_template, request, session, url_for
 
 from .db import db, query
 from .formatting import mask, money
@@ -35,28 +37,79 @@ def accounts():
 # ---------------------------------------------------------------------------
 # F3: transaction history with date range
 # ---------------------------------------------------------------------------
+def _date_range():
+    """Read ?start=&end= (default: the last 30 days). Returns (start, end, error message or None)."""
+    today = date.today()
+    try:
+        start = date.fromisoformat(request.args.get("start") or str(today - timedelta(days=30)))
+        end = date.fromisoformat(request.args.get("end") or str(today))
+    except ValueError:
+        return today - timedelta(days=30), today, "Enter dates as YYYY-MM-DD."
+    if start > end:
+        return end, start, "The start date must be on or before the end date."
+    return start, end, None
+
+
+def _postings(account_no, start, end):
+    return query("""SELECT posted_at, description, txn_type, amount, balance_after
+                      FROM account_transaction
+                     WHERE account_no = %s AND posted_at >= %s AND posted_at < %s
+                     ORDER BY posted_at DESC, txn_id DESC""",
+                 (account_no, start, end + timedelta(days=1)))
+
+
 @bp.route("/accounts/<account_no>/history")
 @customer_required
 def history(account_no):
     acct = own_account(account_no)
     if not acct:
         abort(404)
-    today = date.today()
-    try:
-        start = date.fromisoformat(request.args.get("start") or str(today - timedelta(days=30)))
-        end = date.fromisoformat(request.args.get("end") or str(today))
-    except ValueError:
-        flash("Enter dates as YYYY-MM-DD.", "error")
-        start, end = today - timedelta(days=30), today
-    if start > end:
-        flash("The start date must be on or before the end date.", "error")
-        start, end = end, start
-    rows = query("""SELECT posted_at, description, txn_type, amount, balance_after
-                      FROM account_transaction
-                     WHERE account_no = %s AND posted_at >= %s AND posted_at < %s
-                     ORDER BY posted_at DESC, txn_id DESC""",
-                 (account_no, start, end + timedelta(days=1)))
-    return render_template("history.html", acct=acct, rows=rows, start=start, end=end)
+    start, end, error = _date_range()
+    if error:
+        flash(error, "error")
+    rows = _postings(account_no, start, end)
+    money_in = sum((r["amount"] for r in rows if r["txn_type"] == "CREDIT"), Decimal("0"))
+    money_out = sum((r["amount"] for r in rows if r["txn_type"] == "DEBIT"), Decimal("0"))
+    return render_template("history.html", acct=acct, rows=rows, start=start, end=end,
+                           money_in=money_in, money_out=money_out)
+
+
+@bp.route("/accounts/<account_no>/statement.csv")
+@customer_required
+def statement(account_no):
+    """Download the same history as a CSV file (opens in Excel or Numbers)."""
+    acct = own_account(account_no)
+    if not acct:
+        abort(404)
+    start, end, _ = _date_range()
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(["Code Breakers Bank statement"])
+    w.writerow(["Account", f"{acct['account_type'].title()} {mask(account_no)}"])
+    w.writerow(["Period", str(start), str(end)])
+    w.writerow([])
+    w.writerow(["Date", "Description", "Type", "Amount", "Balance after"])
+    for r in reversed(_postings(account_no, start, end)):          # oldest first, like a paper statement
+        signed = r["amount"] if r["txn_type"] == "CREDIT" else -r["amount"]
+        w.writerow([r["posted_at"].strftime("%Y-%m-%d %H:%M"), r["description"], r["txn_type"],
+                    f"{signed:.2f}", f"{r['balance_after']:.2f}"])
+    name = f"statement_{account_no[-4:]}_{start}_{end}.csv"
+    return Response(out.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": f"attachment; filename={name}"})
+
+
+@bp.route("/transfers")
+@customer_required
+def my_transfers():
+    """All of the customer's transfers, newest first, each linking to its receipt."""
+    rows = query("""SELECT t.reference_no, t.amount, t.status, t.created_at,
+                           t.source_acct_no, t.dest_acct_no, s.account_type AS src_type, d.account_type AS dst_type
+                      FROM transfer t
+                      JOIN account s ON s.account_no = t.source_acct_no
+                      JOIN account d ON d.account_no = t.dest_acct_no
+                     WHERE s.customer_id = %s
+                     ORDER BY t.created_at DESC, t.transfer_id DESC LIMIT 200""", (session["customer_id"],))
+    return render_template("my_transfers.html", rows=rows)
 
 
 # ---------------------------------------------------------------------------

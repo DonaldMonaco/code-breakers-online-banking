@@ -29,7 +29,7 @@ def customer_required(view):
     def wrapped(*args, **kwargs):
         if session.get("role") == "staff":
             flash("Staff accounts can look up transfers but cannot use customer banking.", "error")
-            return redirect(url_for("staff.staff_search"))
+            return redirect(url_for("staff.dashboard"))
         if session.get("role") != "customer":
             return redirect(url_for("auth.login"))
         return view(*args, **kwargs)
@@ -49,3 +49,16 @@ def own_account(account_no):
     """Return the account only if it belongs to the signed-in customer."""
     return query("SELECT * FROM account WHERE account_no = %s AND customer_id = %s",
                  (account_no, session["customer_id"]), one=True)
+
+
+def supervisor_required(view):
+    """Staff with the SUPERVISOR role only."""
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if session.get("role") != "staff":
+            return redirect(url_for("staff.staff_login"))
+        if session.get("staff_role") != "SUPERVISOR":
+            flash("Only supervisors can do that.", "error")
+            return redirect(url_for("staff.dashboard"))
+        return view(*args, **kwargs)
+    return wrapped

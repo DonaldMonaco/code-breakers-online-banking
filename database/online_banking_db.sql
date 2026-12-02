@@ -219,7 +219,7 @@ DELIMITER ;
 -- Sample data (matches the Lab 3 GUI prototype)
 -- Demo sign-ins for the web app (passwords are stored only as PBKDF2 hashes):
 --   customers: mlopez / Maria2026!   jchen / James2026!
---   staff:     arivera / Staff2026!
+--   staff:     arivera / Staff2026! (SUPPORT)   mkhan / Super2026! (SUPERVISOR, can unlock customers)
 -- =====================================================================
 INSERT INTO customer (first_name, last_name, email, phone, username, password_hash) VALUES
  ('Maria', 'Lopez', 'maria.lopez@example.com', '555-0101', 'mlopez', 'pbkdf2:sha256:600000$HOAJWXU4LsEENrp5$872aa9211dc1874faad937df8294c1613ceb0e4dd79f698f0105e23367e418c1'),
@@ -236,7 +236,8 @@ INSERT INTO account_transaction (account_no, txn_type, amount, description, bala
  ('4000003072', 'CREDIT',  800.00, 'Opening deposit',  800.00, '2026-10-02 10:00:00');
 
 INSERT INTO staff (first_name, last_name, email, username, password_hash, staff_role) VALUES
- ('Alex', 'Rivera', 'alex.rivera@bank.example', 'arivera', 'pbkdf2:sha256:600000$2FPExxwFDrVsd4Rt$a433307b6675231ee5801cf86691ca2ad7d93f3f9f72d7d03a95225a307780cf', 'SUPPORT');
+ ('Alex', 'Rivera', 'alex.rivera@bank.example', 'arivera', 'pbkdf2:sha256:600000$2FPExxwFDrVsd4Rt$a433307b6675231ee5801cf86691ca2ad7d93f3f9f72d7d03a95225a307780cf', 'SUPPORT'),
+ ('Mina', 'Khan', 'mina.khan@bank.example', 'mkhan', 'pbkdf2:sha256:600000$JNkQxPYenlthP0To$1d1b241dca5e072efa668cb3dffcaa1b59de4302db77a6888f9b6b2adb2d20c9', 'SUPERVISOR');
 
 -- $200 from checking ....1024 to savings ....2048 (the GUI walkthrough)
 CALL sp_transfer(1, '6f1c2a8e-0d3b-4c1e-9a77-2b5f1e0c9d01', '4000001024', '4000002048', 200.00);
