@@ -13,7 +13,7 @@ An online banking system for existing customers of one bank. Customers sign in w
 | Lab 3 | Requirements (F1–F10, N1–N5) and GUI design | Implemented by the customer & staff website (`app.py`, `bank/`) |
 | Lab 4 | Database design and MySQL implementation | `database/online_banking_db.sql`, `docs/Lab4_Database_Design_Report.docx` |
 | Lab 5 | Web service (REST API) and a test web application | `web_service/`, `api_tester/`, `docs/Lab5_Banking_Web_Service.docx` |
-| Final | Baseline code, UAT test plan, presentation | This repo, `docs/UAT_Test_Plan.docx`, `docs/Presentation.pptx` |
+| Final | Baseline code, UAT test plan, presentation | This repo, `docs/final/3_UAT_Test_Plan.docx`, `docs/Presentation.pptx` |
 
 ```
    Customers & staff                   Other programs
