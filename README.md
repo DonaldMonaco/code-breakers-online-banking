@@ -6,6 +6,57 @@ An online banking system for existing customers of one bank. Customers sign in w
 
 **Current version:** `v1.2` (new customer and staff features, dark mode, phone layout). **UAT baseline:** `v1.0-uat`.
 
+## For the UAT team: start here
+
+You can run the whole system on your own computer (Mac or Windows) in about 10 minutes, then follow our UAT Test Plan.
+
+**What you need:** Python 3.10 or newer, and MySQL 8.0.16 or newer (MariaDB 10.5+ also works) running on `127.0.0.1:3306`. You need a MySQL user that can create a database, for example `root`.
+
+**1. Download the code**
+```
+git clone https://github.com/DonaldMonaco/code-breakers-online-banking.git
+cd code-breakers-online-banking
+```
+(Or click the green **Code** button on GitHub → **Download ZIP**, unzip it, and open a terminal in that folder.)
+
+**2. Load the database.** Also run this before each test session; it resets everything to the starting test data the plan expects. It asks for your MySQL password.
+```
+mysql -h 127.0.0.1 -u root -p -e "source database/online_banking_db.sql"
+```
+- Mac with the MySQL installer: use `/usr/local/mysql/bin/mysql` instead of `mysql`.
+- Windows: use the full path if `mysql` isn't found, e.g. `"C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe"`.
+
+**3. Install the Python packages** (first time only)
+
+| Mac / Linux | Windows (PowerShell) |
+|---|---|
+| `python3 -m venv .venv` | `py -m venv .venv` |
+| `source .venv/bin/activate` | `.venv\Scripts\Activate.ps1` |
+| `pip install -r requirements.txt` | `pip install -r requirements.txt` |
+
+If Windows refuses to run `Activate.ps1`, run `Set-ExecutionPolicy -Scope Process Bypass` first.
+
+**4. Start the system**
+```
+python run_all.py
+```
+(`python3 run_all.py` on a Mac.) Type your MySQL password once. Leave the window open; press Ctrl+C to stop.
+
+**5. Test.** Open the UAT Test Plan, [`docs/final/3_UAT_Test_Plan.docx`](docs/final/3_UAT_Test_Plan.docx), and follow the scripts in Section 6.2. Sign-ins are in the plan (Section 3.1) and under [Test accounts](#test-accounts) below. The one-time code appears on screen in a yellow box. Where a script says “Database reset to baseline”, stop the system, repeat step 2, and start it again.
+
+| Program | Address |
+|---|---|
+| Customer & staff website | http://127.0.0.1:5050 (staff sign-in: http://127.0.0.1:5050/staff) |
+| Banking web service (API) | http://127.0.0.1:5001/api |
+| Web service test page | http://127.0.0.1:5002 |
+
+**If something goes wrong**
+- *Access denied for user 'root'*: the MySQL password typed was wrong. Check it with `mysql -h 127.0.0.1 -u root -p -e "SELECT VERSION();"`.
+- *Address already in use*: another program is using port 5050, 5001 or 5002. Stop it, or restart the computer, and try again.
+- *Database unavailable* on a page: MySQL isn't running, or the database wasn't loaded (step 2).
+
+Please send exceptions to Code Breakers using the Exception Report form (Section 7 of the plan).
+
 ## How the course labs fit together
 
 | Lab | What it produced | Where it is in this repo |
